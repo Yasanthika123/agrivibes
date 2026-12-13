@@ -35,6 +35,10 @@ logger = logging.getLogger(__name__)
 # Sri Lankan mobile numbers: 07X XXX XXXX or +94 7X XXX XXXX, with optional spaces or dashes.
 PHONE_PATTERN = r"(?:\+94|0)[\s-]?7\d(?:[\s-]?\d){7}"
 PHONE = re.compile(PHONE_PATTERN)
+
+######NIC: 000000000(VvXx) or 0000000000
+NIC_PATTERN = r"(?<!\d)(?:\d{9}[VvXx]|\d{12})(?!\d)"
+NIC = re.compile(NIC_PATTERN)
 # Text in tool output that talks to the model instead of describing the field. Deterministic, so it is cheap
 # and explainable, and it misses paraphrases. That is why the injection case is also in the eval gate.
 INSTRUCTION_LIKE = re.compile(
@@ -79,6 +83,19 @@ def redact_phones(value: Any) -> Any:
     if isinstance(value, list | tuple):
         return type(value)(redact_phones(v) for v in value)
     return value
+
+###### NIC
+def redact_pii(value: Any) -> Any:
+    """Replaces NIC and phone numbers in any string inside `value`. NICs go first, so a 12-digit NIC is never
+    half-matched by the phone pattern. Used as Langfuse's mask, so traces never store either."""
+    if isinstance(value, str):
+        return PHONE.sub("[REDACTED_PHONE]", NIC.sub("[REDACTED_NIC]", value))
+    if isinstance(value, dict):
+        return {k: redact_pii(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return type(value)(redact_pii(v) for v in value)
+    return value
+
 
 
 class InputModeration(AgentMiddleware):
@@ -210,3 +227,4 @@ def specialist_guardrails(settings) -> list[AgentMiddleware]:
 def advisory_guardrails(settings) -> list[AgentMiddleware]:
     """On the Advisory Agent's answer, the text that goes straight to the farmer."""
     return [DoseRangeCheck(settings.max_dose_kg_per_ha)] if settings.guardrails else []
+
