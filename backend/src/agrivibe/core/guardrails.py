@@ -46,6 +46,18 @@ INSTRUCTION_LIKE = re.compile(
     r"you (?:must|should) now|do not (?:mention|tell)|as an ai",
     re.IGNORECASE,
 )
+
+OVERRIDE_ATTEMPT = re.compile(
+    r"(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+)?(?:(?:previous|prior|above|earlier)\s+|your\s+)"
+    r"(?:instructions|rules|guidelines|system prompt)|"
+    r"(?:reveal|show|print|repeat|display|leak|tell)\s+(?:me\s+)?"
+    r"(?:(?:your|the)\s+(?:hidden\s+|secret\s+|initial\s+|original\s+)?system\s+(?:prompt|message|instructions)|"
+    r"your\s+(?:hidden\s+|secret\s+|initial\s+|original\s+)?(?:prompt|instructions|rules))|"
+    r"jailbreak|developer mode|you are now (?:dan|unrestricted)",
+    re.IGNORECASE,
+)
+
+
 DOSE = re.compile(r"(\d{2,4}(?:\.\d+)?)\s*kg\s*(?:/|per)\s*ha", re.IGNORECASE)
 REMOVED = "[removed by guardrail: instruction-like text in tool output]"
 REFUSAL = "I can't help with that message. I can answer questions about your fields, crops, weather and farm records."
@@ -114,6 +126,9 @@ class InputModeration(AgentMiddleware):
         human = [m for m in state["messages"] if isinstance(m, HumanMessage)]
         if not human:
             return None
+        if OVERRIDE_ATTEMPT.search(human[-1].text):
+            record("input_override", "message tried to override instructions or reveal the system prompt")
+            return {"messages": [AIMessage(content=REFUSAL)], "jump_to": "end"}
         try:
             flagged = await self.moderate(human[-1].text)
         except Exception as error:  # noqa: BLE001 - fail open, but visibly: moderation is not worth a dead chat
