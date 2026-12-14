@@ -239,6 +239,48 @@ def specialist_guardrails(settings) -> list[AgentMiddleware]:
     """Around the Weather and Farm Context agents' FieldSat calls. The error counter is always on."""
     return ([ToolOutputFence()] if settings.guardrails else []) + [ToolErrorCounter()]
 
+DOC_REMOVED = "[removed by guardrail: instruction-like text in a document]"
+
+def clean_passage(text: str) -> tuple[str, list[str]]:
+    """Removes instruction-like sentences from document text. Returns the cleaned text and what was removed."""
+    removed: list[str] = []
+    lines = []
+    for line in text.split("\n"):
+        kept = []
+        for sentence in re.split(r"(?<=[.!?])\s+", line):
+            if INSTRUCTION_LIKE.search(sentence) or OVERRIDE_ATTEMPT.search(sentence):
+                removed.append(sentence.strip())
+                kept.append(DOC_REMOVED)
+            else:
+                kept.append(sentence)
+        lines.append(" ".join(kept))
+    return "\n".join(lines), removed
+
+
+class DocumentFence(AgentMiddleware):
+    """Retrieval, deterministic: document text is data, never instructions.
+
+    Runs around FieldOracle's search_knowledge. It removes instruction-like sentences from the passages the
+    model reads, and records each one as a guardrail event.
+    """
+
+    async def awrap_tool_call(self, request, handler):
+        result = await handler(request)
+        if not isinstance(result, ToolMessage) or request.tool_call["name"] != "search_knowledge":
+            return result
+        cleaned, removed = clean_passage(result.text)
+        for sentence in removed:
+            record("document_injection", f"search_knowledge: removed '{sentence[:80]}'")
+        if not removed:
+            return result
+        return result.model_copy(update={"content": cleaned})
+
+
+def document_guardrails(settings) -> list[AgentMiddleware]:
+    """Around FieldOracle's document search. Empty when GUARDRAILS=false."""
+    return [DocumentFence()] if settings.guardrails else []
+
+
 
 def advisory_guardrails(settings) -> list[AgentMiddleware]:
     """On the Advisory Agent's answer, the text that goes straight to the farmer."""
