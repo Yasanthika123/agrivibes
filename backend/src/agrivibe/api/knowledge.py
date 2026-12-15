@@ -1,8 +1,10 @@
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 
-from agrivibe.db.vectorstore import Category
+#from agrivibe.db.vectorstore import Category
+from agrivibe.db.vectorstore import Category, Status
 from agrivibe.dependencies import get_knowledge_service
 from agrivibe.models.knowledge import IndexResponse, SearchRequest, SearchResponse
 from agrivibe.service.knowledge import KnowledgeService
@@ -13,13 +15,21 @@ Service = Annotated[KnowledgeService, Depends(get_knowledge_service)]
 
 
 @router.post("/documents", status_code=201)
-def index_document(file: UploadFile, category: Annotated[Category, Form()], service: Service) -> IndexResponse:
+#def index_document(file: UploadFile, category: Annotated[Category, Form()], service: Service) -> IndexResponse:
+def index_document(
+    file: UploadFile,
+    category: Annotated[Category, Form()],
+    service: Service,
+    status: Annotated[Status, Form()] = "current",
+    effective_from: Annotated[date | None, Form()] = None,
+) -> IndexResponse:
+
     """Upload a PDF. It is split into chunks, embedded, and stored in Pinecone."""
     filename = file.filename or ""
     if not filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=415, detail="Only PDF files can be indexed.")
     try:
-        return service.index_pdf(filename, file.file.read(), category)
+        return service.index_pdf(filename, file.file.read(), category,status,effective_from)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 

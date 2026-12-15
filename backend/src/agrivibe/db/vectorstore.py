@@ -12,6 +12,8 @@ from agrivibe.core.reranker import Reranker, rerank
 # The three document classes FieldOracle serves. Every chunk stores one of these
 # in its metadata, so a search can be limited to a single class.
 Category = Literal["cultivation_guide", "policy", "farm_record"]
+# Whether a document is the latest version or an older, replaced one.
+Status = Literal["current", "old"]
 
 
 def create_vector_store(settings: Settings) -> PineconeVectorStore:
