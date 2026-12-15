@@ -1,8 +1,16 @@
 """Bodies for POST /documents and POST /search."""
 
+##from pydantic import BaseModel, Field
+
+##from agrivibe.db.vectorstore import Category
+
+from datetime import date
+
 from pydantic import BaseModel, Field
 
-from agrivibe.db.vectorstore import Category
+from agrivibe.db.vectorstore import Category, Status
+
+
 
 
 class IndexResponse(BaseModel):
@@ -11,6 +19,8 @@ class IndexResponse(BaseModel):
     doc_id: str
     filename: str
     category: Category
+    status: Status = "current"
+    effective_from: date | None = None
     pages: int
     chunks: int
 
