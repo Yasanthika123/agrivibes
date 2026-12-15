@@ -12,6 +12,19 @@ from pydantic import Field
 from agrivibe.core.mcp import FieldSat, load_fieldsat
 
 
+def matches_filter(metadata: dict, wanted: dict) -> bool:
+    """Pinecone-style filters: {"key": value}, {"key": {"$ne": value}} and {"$and": [...]}."""
+    for key, value in wanted.items():
+        if key == "$and":
+            if not all(matches_filter(metadata, part) for part in value):
+                return False
+        elif isinstance(value, dict):
+            if "$ne" in value and metadata.get(key) == value["$ne"]:
+                return False
+        elif metadata.get(key) != value:
+            return False
+    return True
+
 class FakeVectorStore(InMemoryVectorStore):
     """In-memory store that accepts Pinecone-style {"key": value} filters."""
 
@@ -23,7 +36,7 @@ class FakeVectorStore(InMemoryVectorStore):
             wanted = filter
 
             def matches(doc):
-                return all(doc.metadata.get(key) == value for key, value in wanted.items())
+                return matches_filter(doc.metadata, wanted)
 
             filter = matches
 

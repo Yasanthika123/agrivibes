@@ -51,6 +51,7 @@ def search_chunks(
     k: int,
     category: Category | None = None,
     reranker: Reranker | None = None,
+    include_old: bool = False,
 ) -> list[tuple[Document, float]]:
     """Returns the chunks closest to a query.
 
@@ -69,7 +70,17 @@ def search_chunks(
     Returns:
         Up to k (document, similarity score) pairs, best match first.
     """
-    search_filter = {"category": category} if category else None
+    #search_filter = {"category": category} if category else None
+    conditions = []
+    if category:
+        conditions.append({"category": category})
+    if not include_old:
+        conditions.append({"status": {"$ne": "old"}})
+    search_filter = None
+    if len(conditions) == 1:
+        search_filter = conditions[0]
+    elif conditions:
+        search_filter = {"$and": conditions}
     fetch_k = max(reranker.candidates, k) if reranker else k
     hits = vector_store.similarity_search_with_score(query, k=fetch_k, filter=search_filter)
     return rerank(reranker, query, hits, k)
