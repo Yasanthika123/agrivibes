@@ -31,6 +31,7 @@ class SearchRequest(BaseModel):
     query: str = Field(min_length=1)
     category: Category | None = None
     k: int = Field(default=4, ge=1, le=20)
+    include_old: bool = Field(default=False, description="Also search old documents. Use for questions about the past.")
     rerank: bool = Field(
         default=True, description="Re-score the vector hits with the cross-encoder. False keeps vector order."
     )

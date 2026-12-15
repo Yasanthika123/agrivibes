@@ -114,7 +114,10 @@ class KnowledgeService:
             chunks=len(chunks),
         )
 
-    def search(self, query: str, k: int, category: Category | None = None, rerank: bool = True) -> SearchResponse:
+    #def search(self, query: str, k: int, category: Category | None = None, rerank: bool = True) -> SearchResponse:
+    def search(
+        self, query: str, k: int, category: Category | None = None, rerank: bool = True, include_old: bool = False
+    ) -> SearchResponse:
         """Runs a vector search, then reranks the hits with the cross-encoder. No chat model is involved.
 
         Args:
@@ -137,6 +140,7 @@ class KnowledgeService:
                 score=score,
                 rerank_score=doc.metadata.get("rerank_score"),
             )
-            for doc, score in search_chunks(self.vector_store, query, k, category, reranker)
+            
+            for doc, score in search_chunks(self.vector_store, query, k, category, reranker, include_old)
         ]
         return SearchResponse(hits=hits)
