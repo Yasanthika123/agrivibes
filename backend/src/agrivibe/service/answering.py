@@ -66,8 +66,8 @@ def to_source(doc: Document) -> Source:
     meta = doc.metadata
     return Source(
         id=doc.id or "",
-        source=meta["source"],
-        page=meta["page"],
+        source=meta.get("source", "unknown source"),
+        page=meta.get("page", 0),
         category=meta["category"],
         doc_id=meta.get("doc_id"),
         status=meta.get("status", "current"),
