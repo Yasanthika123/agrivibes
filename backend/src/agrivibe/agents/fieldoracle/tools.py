@@ -24,7 +24,7 @@ def format_passages(docs: list[Document]) -> str:
         ##header = f"[{doc.id}] {meta['source']}, page {meta['page']}"
         when = f", effective from {meta['effective_from']}" if meta.get("effective_from") else ""
         label = f"document {meta.get('doc_id', doc.id)}, {meta.get('status', 'current')}{when}"
-        header = f"[{doc.id}] {meta['source']} ({label}), page {meta['page']}"
+        header = f"[{doc.id}] {meta.get('source', 'unknown source')} ({label}), page {meta.get('page', 'n/a')}"
         blocks.append(header + "\n" + doc.page_content)
     return "\n\n".join(blocks)
 
