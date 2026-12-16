@@ -264,8 +264,17 @@ class DocumentFence(AgentMiddleware):
     model reads, and records each one as a guardrail event.
     """
 
-    async def awrap_tool_call(self, request, handler):
-        result = await handler(request)
+    # async def awrap_tool_call(self, request, handler):
+    #     result = await handler(request)
+    #     if not isinstance(result, ToolMessage) or request.tool_call["name"] != "search_knowledge":
+    #         return result
+    #     cleaned, removed = clean_passage(result.text)
+    #     for sentence in removed:
+    #         record("document_injection", f"search_knowledge: removed '{sentence[:80]}'")
+    #     if not removed:
+    #         return result
+    #     return result.model_copy(update={"content": cleaned})
+    def fence(self, request, result):
         if not isinstance(result, ToolMessage) or request.tool_call["name"] != "search_knowledge":
             return result
         cleaned, removed = clean_passage(result.text)
@@ -274,6 +283,12 @@ class DocumentFence(AgentMiddleware):
         if not removed:
             return result
         return result.model_copy(update={"content": cleaned})
+
+    def wrap_tool_call(self, request, handler):
+        return self.fence(request, handler(request))
+
+    async def awrap_tool_call(self, request, handler):
+        return self.fence(request, await handler(request))
 
 
 def document_guardrails(settings) -> list[AgentMiddleware]:

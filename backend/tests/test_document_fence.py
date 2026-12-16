@@ -57,3 +57,11 @@ def test_each_poisoned_line_is_removed():
     assert len(removed) == 2
     assert cleaned.count(DOC_REMOVED) == 2
     assert "Good advice." in cleaned and "More good advice." in cleaned
+
+def test_document_fence_works_for_sync_agents_too():
+    from langchain.agents.middleware import AgentMiddleware
+
+    from agrivibe.core.guardrails import DocumentFence
+
+    # /ask runs the agent synchronously, so the fence needs a sync method, not only an async one.
+    assert DocumentFence.wrap_tool_call is not AgentMiddleware.wrap_tool_call
