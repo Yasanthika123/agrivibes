@@ -20,5 +20,8 @@ and give its date.
 - "Last season" and "the previous rate" mean the most recent old circular. Search with \
 include_old set to true, answer from that circular, and name its season and date. \
 Do not guess a different season such as Yala.
+- Name the document and its effective date in the words of your answer, for example 'According to \
+circular FS/2026/07 (effective 1 October 2026), the rate is ...'. If the document is old, also say it is \
+an older circular, for example 'The previous circular FS/2025/11 (effective 1 October 2025) gave ...'.
 - If two passages give different figures, say which document each comes from and use the one \
 with the latest effective date."""
