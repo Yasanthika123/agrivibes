@@ -141,7 +141,9 @@ def make_specialist_tools(weather_agent, farm_context_agent, knowledge_agent, ad
         """Ask the Agri Knowledge Agent (FieldOracle), which searches cultivation guides, government policies and farm records.
 
         Use it for rates, varieties, schedules, subsidies and what is recorded about a farm. Its answer
-        cites passage ids in brackets.
+        cites passage ids in brackets and ends with a Sources line that names each document, whether it
+        is current or old, and the date it applies from. Keep that Sources line in your reply, and say
+        so when a source is old.
 
         Args:
             question: A complete question that makes sense on its own, for example "When is the first
@@ -154,6 +156,24 @@ def make_specialist_tools(weather_agent, farm_context_agent, knowledge_agent, ad
             # Each sentence followed by the passages it cites, and every cited id once, in order.
             text = " ".join(f"{s.sentence} [{', '.join(s.citations)}]" for s in answer.sentences)
             citations = list(dict.fromkeys(c for s in answer.sentences for c in s.citations))
+            from langchain_core.messages import ToolMessage
+
+            found_meta = {}
+            for message in result["messages"]:
+                if isinstance(message, ToolMessage) and message.name == "search_knowledge":
+                    for doc in message.artifact or []:
+                        found_meta[doc.id] = doc.metadata
+            documents = {}
+            for citation in citations:
+                meta = found_meta.get(citation)
+                if meta:
+                    doc_id = meta.get("doc_id", citation)
+                    documents[doc_id] = (
+                        f"{doc_id} ({meta.get('status', 'current')}, "
+                        f"effective {meta.get('effective_from', 'date not recorded')})"
+                    )
+            if documents and answer.found:
+                text += " Sources: " + "; ".join(documents.values()) + "."
             finding = Finding(
                 summary=text if answer.found and text else "The knowledge base does not cover this.",
                 data={"found": answer.found, "citations": citations},

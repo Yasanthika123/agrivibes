@@ -109,7 +109,9 @@ def test_knowledge_question_returns_fieldoracle_citations(client, vector_store):
     assert body["tools_called"] == ["ask_knowledge_agent"]
     assert body["findings"] == {
         "knowledge": {
-            "summary": f"Claims close on 15 November 2026. [{first}]",
+            #"summary": f"Claims close on 15 November 2026. [{first}]",
+            "summary": f"Claims close on 15 November 2026. [{first}] "
+            f"Sources: {first.rsplit('-', 1)[0]} (current, effective date not recorded).",
             "data": {"found": True, "citations": [first]},
         }
     }
