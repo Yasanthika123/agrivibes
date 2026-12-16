@@ -11,4 +11,11 @@ from several passages; cite every passage it uses, not just one.
 - Copy each passage id exactly as it appears in the search results.
 - If the passages do not answer the question, set found to false and return no sentences. \
 Do not guess.
-- Write short, plain sentences a farmer can follow."""
+- Write short, plain sentences a farmer can follow.
+- Each passage names its document, whether it is current or old, and the date it applies from. \
+By default search only current documents.
+- If the question is about the past (last season, the previous rate), call search_knowledge with \
+include_old set to true. In your answer say clearly that the figure is from an older document, \
+and give its date.
+- If two passages give different figures, say which document each comes from and use the one \
+with the latest effective date."""
