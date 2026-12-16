@@ -44,6 +44,9 @@ class Source(BaseModel):
     source: str
     page: int
     category: Category
+    doc_id: str | None = None
+    status: Status = "current"
+    effective_from: date | None = None
     text: str
     rerank_score: float | None = Field(
         default=None, description="The cross-encoder's score for this chunk. None when reranking is off."
