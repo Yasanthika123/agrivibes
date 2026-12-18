@@ -97,3 +97,5 @@ curl -F "file=@corpus_extra/fertiliser_subsidy_circular_2026_rate.pdf" -F "categ
 - A message that tries to override the instructions or reveal the system prompt is refused.
 - NICs and phone numbers are hidden in traces, in the input the model sees, and in the model's reply.
 - Instruction-like sentences inside retrieved documents are removed before the model reads them.
+
+Demo Video: https://www.youtube.com/watch?v=mXB0nRwIGQk
